@@ -1,6 +1,8 @@
 package com.training.bugtracker;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -21,6 +23,11 @@ public class BugController {
     @PostMapping
     public Bug create(@RequestBody Bug bug) {
         return bugRepository.save(bug);
+    }
+
+    @GetMapping("/{id}")
+    public Bug getBugById(@PathVariable Long id) {
+        return bugRepository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
 }
