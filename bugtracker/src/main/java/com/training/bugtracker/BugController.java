@@ -1,5 +1,6 @@
 package com.training.bugtracker;
 
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
@@ -21,7 +22,7 @@ public class BugController {
     }
 
     @PostMapping
-    public Bug create(@RequestBody Bug bug) {
+    public Bug create(@Valid @RequestBody Bug bug) {
         return bugRepository.save(bug);
     }
 
