@@ -1,0 +1,72 @@
+package com.training.bugtracker;
+
+import io.restassured.RestAssured;
+import io.restassured.http.ContentType;
+import org.aspectj.lang.annotation.Before;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+
+import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.equalTo;
+
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+public class BugApiTest {
+    @LocalServerPort
+    int port;
+
+    @BeforeEach
+    void setUp() {
+        RestAssured.port = port;
+    }
+
+    @Test
+    void openBugCannotBeClosedDirectly() {
+        // 1. create a bug and keep its id
+        int id = given().contentType(ContentType.JSON)
+                .body("""
+                        {"title":"Text overflow", "severity":"LOW"}""")
+                .when().post("/bugs")
+                .then().statusCode(200)
+                .extract().path("id");
+
+        // 2. try to close it, expect a refusal
+        given().queryParam("value", "CLOSED")
+                .when().patch("/bugs/{id}/status", id)
+                .then().statusCode(409);
+    }
+
+    @Test
+    void invalidNameGetsRejected() {
+        given().contentType(ContentType.JSON)
+                .body("""
+                        {"title":"", "severity":"LOW"}""")
+                .when().post("/bugs")
+                .then().statusCode(400);
+    }
+
+    @Test
+    void idNotFound() {
+        given()
+                .when().get("/bugs/{id}", 9999)
+                .then().statusCode(404);
+    }
+
+    @Test
+    void legitimateEvolutionOfBug() {
+        int id = given().contentType(ContentType.JSON)
+                .body("""
+                        {"title":"Text overflow", "severity":"LOW"}""")
+                .when().post("/bugs")
+                .then().statusCode(200)
+                .extract().path("id");
+
+        // 2. try to close it, expect a refusal
+        given().queryParam("value", "IN_PROGRESS")
+                .when().patch("/bugs/{id}/status", id)
+                .then().statusCode(200)
+                .body("status", equalTo("IN_PROGRESS"));
+    }
+
+}
