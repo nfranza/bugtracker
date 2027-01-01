@@ -5,16 +5,25 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 
 @Entity
 public class Bug {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
     @NotBlank
     private String title;
+
+    @NotNull
+    @Pattern(regexp = "LOW|MEDIUM|HIGH")
     private String severity;
+
     private String status = "OPEN";
+
+
 
     public Long getId() {return id;}
     public void setId(Long id) {this.id = id;}

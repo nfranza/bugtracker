@@ -23,6 +23,7 @@ Status flow: `OPEN` → `IN_PROGRESS` → `CLOSED` → `OPEN` (reopen)
 - An unknown bug returns 404
 - An open bug can be started (200)
 - An open bug cannot be closed directly (409)
+- Severity must be LOW, MEDIUM or HIGH; missing or invalid values are rejected (400)
 
 ## Run it
 

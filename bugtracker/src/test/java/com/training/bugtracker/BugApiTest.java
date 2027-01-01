@@ -5,6 +5,8 @@ import io.restassured.http.ContentType;
 import org.aspectj.lang.annotation.Before;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 
@@ -38,7 +40,7 @@ public class BugApiTest {
     }
 
     @Test
-    void invalidNameGetsRejected() {
+    void invalidNameIsRejected() {
         given().contentType(ContentType.JSON)
                 .body("""
                         {"title":"", "severity":"LOW"}""")
@@ -67,6 +69,36 @@ public class BugApiTest {
                 .when().patch("/bugs/{id}/status", id)
                 .then().statusCode(200)
                 .body("status", equalTo("IN_PROGRESS"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"TOMATO", "", "low"})
+    void invalidSeveritiesAreRejected(String severity) {
+        given().contentType(ContentType.JSON)
+                .body("""
+                        {"title":"Text overflow", "severity":"%s"}""".formatted(severity))
+                .when().post("/bugs")
+                .then().statusCode(400);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"LOW", "MEDIUM", "HIGH"})
+    void validSeveritiesAreOK(String severity) {
+        given().contentType(ContentType.JSON)
+                .body("""
+                        {"title":"Text overflow", "severity":"%s"}""".formatted(severity))
+                .when().post("/bugs")
+                .then().statusCode(200)
+                .body("severity", equalTo(severity));
+    }
+
+    @Test
+    void missingSeverityIsRejected() {
+        given().contentType(ContentType.JSON)
+                .body("""
+                        {"title":"Text overflow"}""")
+                .when().post("/bugs")
+                .then().statusCode(400);
     }
 
 }
