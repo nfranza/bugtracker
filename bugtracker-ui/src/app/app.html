@@ -1,0 +1,9 @@
+<h1>Bug Tracker</h1>
+
+<ul>
+  @for (bug of bugs(); track bug.id) {
+  <li>#{{ bug.id }} | {{ bug.title }} | {{ bug.severity }} | {{ bug.status }}</li>
+  } @empty {
+  <li>No bugs yet</li>
+  }
+</ul>
