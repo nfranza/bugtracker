@@ -101,4 +101,48 @@ public class BugApiTest {
                 .then().statusCode(400);
     }
 
+    private int createClosedBug() {
+        int id = given().contentType(ContentType.JSON)
+                .body("""
+                        {"title":"Text overflow", "severity":"LOW"}""")
+                .when().post("/bugs")
+                .then().statusCode(200)
+                .extract().path("id");
+
+        given().queryParam("value", "IN_PROGRESS")
+                .when().patch("/bugs/{id}/status", id)
+                .then().statusCode(200);
+
+        given().queryParam("value", "CLOSED")
+                .when().patch("/bugs/{id}/status", id)
+                .then().statusCode(200);
+
+        return id;
+    }
+
+    @Test
+    void closedBugsCanBeReopened() {
+        int id = createClosedBug();
+
+        given().queryParam("value", "OPEN")
+                .when().patch("/bugs/{id}/status", id)
+                .then().statusCode(200)
+                .body("status", equalTo("OPEN"));
+    }
+
+    @Test
+    void closedBugsMustBeOpenedAgainBeforeProgressing() {
+        int id = createClosedBug();
+
+        given().queryParam("value", "IN_PROGRESS")
+                .when().patch("/bugs/{id}/status", id)
+                .then().statusCode(409);
+
+        given()
+                .when().get("/bugs/{id}", id)
+                .then().statusCode(200)
+                .body("status", equalTo("CLOSED"));
+    }
+
+
 }
