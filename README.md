@@ -37,3 +37,13 @@ From the `bugtracker` folder (on Windows use `.\mvnw.cmd`):
 ./mvnw spring-boot:run
 ./mvnw verify
 ```
+
+## UI (in progress)
+
+A small Angular page that lists bugs. With the API running:
+
+```
+cd bugtracker-ui
+npm install
+ng serve --proxy-config proxy.conf.json
+```
