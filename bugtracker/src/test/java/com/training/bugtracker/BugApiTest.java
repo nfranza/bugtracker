@@ -2,7 +2,6 @@ package com.training.bugtracker;
 
 import io.restassured.RestAssured;
 import io.restassured.http.ContentType;
-import org.aspectj.lang.annotation.Before;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -23,20 +22,45 @@ public class BugApiTest {
         RestAssured.port = port;
     }
 
-    @Test
-    void openBugCannotBeClosedDirectly() {
-        // 1. create a bug and keep its id
-        int id = given().contentType(ContentType.JSON)
+    //HELPER METHODS
+    private int createOpenBug() {
+        return given().contentType(ContentType.JSON)
                 .body("""
                         {"title":"Text overflow", "severity":"LOW"}""")
                 .when().post("/bugs")
                 .then().statusCode(200)
                 .extract().path("id");
+    }
+
+    private int createClosedBug() {
+        int id = createOpenBug();
+
+        given().queryParam("value", "IN_PROGRESS")
+                .when().patch("/bugs/{id}/status", id)
+                .then().statusCode(200);
+
+        given().queryParam("value", "CLOSED")
+                .when().patch("/bugs/{id}/status", id)
+                .then().statusCode(200);
+
+        return id;
+    }
+
+
+    @Test
+    void openBugCannotBeClosedDirectly() {
+        // 1. create a bug and keep its id
+        int id = createOpenBug();
 
         // 2. try to close it, expect a refusal
         given().queryParam("value", "CLOSED")
                 .when().patch("/bugs/{id}/status", id)
                 .then().statusCode(409);
+
+        given()
+                .when().get("/bugs/{id}", id)
+                .then().statusCode(200)
+                .body("status", equalTo("OPEN"));
     }
 
     @Test
@@ -57,12 +81,7 @@ public class BugApiTest {
 
     @Test
     void legitimateEvolutionOfBug() {
-        int id = given().contentType(ContentType.JSON)
-                .body("""
-                        {"title":"Text overflow", "severity":"LOW"}""")
-                .when().post("/bugs")
-                .then().statusCode(200)
-                .extract().path("id");
+        int id = createOpenBug();
 
         // 2. try to close it, expect a refusal
         given().queryParam("value", "IN_PROGRESS")
@@ -101,25 +120,6 @@ public class BugApiTest {
                 .then().statusCode(400);
     }
 
-    private int createClosedBug() {
-        int id = given().contentType(ContentType.JSON)
-                .body("""
-                        {"title":"Text overflow", "severity":"LOW"}""")
-                .when().post("/bugs")
-                .then().statusCode(200)
-                .extract().path("id");
-
-        given().queryParam("value", "IN_PROGRESS")
-                .when().patch("/bugs/{id}/status", id)
-                .then().statusCode(200);
-
-        given().queryParam("value", "CLOSED")
-                .when().patch("/bugs/{id}/status", id)
-                .then().statusCode(200);
-
-        return id;
-    }
-
     @Test
     void closedBugsCanBeReopened() {
         int id = createClosedBug();
@@ -144,5 +144,44 @@ public class BugApiTest {
                 .body("status", equalTo("CLOSED"));
     }
 
+    @Test
+    void garbageStatusIsRejected() {
+        int id = createOpenBug();
+
+        given().queryParam("value", "BANANA")
+                .when().patch("/bugs/{id}/status", id)
+                .then().statusCode(409);
+
+        given()
+                .when().get("/bugs/{id}", id)
+                .then().statusCode(200)
+                .body("status", equalTo("OPEN"));
+    }
+
+    @Test
+    void missingBugCannotBeProgressed() {
+        given().queryParam("value", "IN_PROGRESS")
+                .when().patch("/bugs/{id}/status", 9999)
+                .then().statusCode(404);
+    }
+
+    @Test
+    void illegitimateEvolutionOfBugIsStopped() {
+        int id = createOpenBug();
+
+        given().queryParam("value", "IN_PROGRESS")
+                .when().patch("/bugs/{id}/status", id)
+                .then().statusCode(200)
+                .body("status", equalTo("IN_PROGRESS"));
+
+        given().queryParam("value", "OPEN")
+                .when().patch("/bugs/{id}/status", id)
+                .then().statusCode(409);
+
+        given()
+                .when().get("/bugs/{id}", id)
+                .then().statusCode(200)
+                .body("status", equalTo("IN_PROGRESS"));
+    }
 
 }

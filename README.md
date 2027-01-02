@@ -25,6 +25,9 @@ Status flow: `OPEN` → `IN_PROGRESS` → `CLOSED` → `OPEN` (reopen)
 - An open bug cannot be closed directly (409)
 - Severity must be LOW, MEDIUM or HIGH; missing or invalid values are rejected (400)
 - A closed bug can be reopened (200) but cannot go straight back to `IN_PROGRESS` (409)
+- A garbage status value is rejected (409)
+- Changing the status of an unknown bug returns 404
+- A bug in progress cannot go back to `OPEN` (409)
 
 ## Run it
 
